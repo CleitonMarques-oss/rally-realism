@@ -1,0 +1,40 @@
+name: Extrair pacote do jogo
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/extrair.yml'
+permissions:
+  contents: write
+jobs:
+  extrair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair zip para a raiz
+        run: |
+          set -e
+          ls -la
+          mkdir -p /tmp/jogo
+          unzip -o claude-mapa-aberto-v3.4-qualidade-total.zip -d /tmp/jogo
+          find /tmp/jogo -maxdepth 2 | head -n 100
+          if [ ! -f /tmp/jogo/index.html ]; then
+            INNER=$(find /tmp/jogo -maxdepth 3 -name index.html | head -n 1)
+            echo "index encontrado em: $INNER"
+            test -n "$INNER"
+            SRC=$(dirname "$INNER")
+          else
+            SRC=/tmp/jogo
+          fi
+          cp -a "$SRC"/. ./
+          rm -f claude-mapa-aberto-v3.4-qualidade-total.zip
+          ls -la
+          test -f index.html
+      - name: Commit do conteudo extraido
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Extrai Rally v3.4 para a raiz" || echo "nada para commitar"
+          git push
