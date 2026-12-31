@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Rally — Mapa Aberto v3.4</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#eef1ec;font:600 14px system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;background:#000}
+#hud{position:fixed;left:16px;top:calc(12px + env(safe-area-inset-top));font-size:44px;font-style:italic;text-shadow:0 1px 6px #000}
+#hud small{font-size:13px}
+#msg{position:fixed;right:12px;top:calc(205px + env(safe-area-inset-top));max-width:55%;font:11px monospace;text-align:right;white-space:pre-line;text-shadow:0 0 4px #000}
+button{position:fixed;border:1px solid #fff6;border-radius:50%;background:#0006;color:#fff;font:700 13px system-ui;width:72px;height:72px;touch-action:none}
+button.on{background:#e8590c}
+#L{left:14px}#R{left:96px}#gas{right:14px}#brk{right:96px}#hb{right:14px}
+#L,#R,#gas,#brk{bottom:calc(22px + env(safe-area-inset-bottom))}#hb{bottom:calc(104px + env(safe-area-inset-bottom))}
+</style>
+</head><body>
+<div id="hud">0 <small>km/h</small></div><div id="msg">Carregando…</div>
+<button id="bc" style="right:14px;top:calc(45% - 66px);width:56px;height:56px">Câm</button><button id="bn" style="right:14px;top:45%;width:56px;height:56px">Noite</button>
+<button id="bw" style="right:14px;top:calc(45% + 66px);width:56px;height:56px">Clima</button>
+<div id="info" style="position:fixed;left:16px;top:calc(68px + env(safe-area-inset-top));text-shadow:0 0 4px #000"></div>
+<canvas id="mini" width="140" height="140" style="position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top));width:108px;height:108px;background:#0007;border-radius:14px"></canvas>
+<div id="lap" style="position:fixed;left:16px;top:calc(88px + env(safe-area-inset-top));font-size:13px;text-shadow:0 0 4px #000"></div>
+<div id="note" style="position:fixed;left:0;right:0;top:calc(128px + env(safe-area-inset-top));text-align:center;font:900 20px system-ui;color:#ffd43b;text-shadow:0 2px 6px #000;pointer-events:none"></div>
+<button id="L">◀</button><button id="R">▶</button><button id="brk">Freio</button><button id="gas">Acelera</button><button id="hb">Mão</button>
+
+<div id="load" style="position:fixed;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:9999;font:700 16px system-ui">
+<div>Rally Mapa Aberto v3.4</div><div style="width:80%;height:10px;background:#333;border-radius:5px"><div id="bar" style="height:100%;width:0;background:#e8590c;border-radius:5px"></div></div>
+<div id="lt">Carregando assets em qualidade total… 0%</div></div>
+<script>
+(async()=>{
+ const lt=document.getElementById('lt'),bar=document.getElementById('bar');
+ const man=await (await fetch('manifest.json')).json();
+ const vals=new Array(man.length); let done=0,bytes=0,total=man.reduce((a,x)=>a+x.bytes,0);
+ const b64=buf=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+ let idx=0;
+ async function worker(){while(idx<man.length){const i=idx++,a=man[i];
+   const buf=await (await fetch(a.file)).arrayBuffer();
+   vals[i]=a.kind==='b64'?b64(buf):a.kind+','+b64(buf);
+   done++;bytes+=a.bytes;const p=Math.round(bytes/total*100);bar.style.width=p+'%';lt.textContent='Carregando qualidade total… '+p+'% ('+done+'/'+man.length+')';}}
+ await Promise.all(Array.from({length:6},worker));
+ lt.textContent='Montando o mundo…';
+ let code=await (await fetch('game.js')).text();
+ for(let i=0;i<vals.length;i++)code=code.split('__ASSET_'+i+'__').join(vals[i]);
+ document.getElementById('load').remove();
+ const sc=document.createElement('script');sc.textContent=code;document.body.appendChild(sc);
+})().catch(e=>{document.getElementById('lt').textContent='Erro ao carregar: '+e.message});
+</script></body></html>
